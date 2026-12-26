@@ -14,12 +14,13 @@ import { PrintView } from "@/components/PrintView";
 import { WarningsPanel } from "@/components/WarningsPanel";
 import { RouteCoveragePanel } from "@/components/RouteCoveragePanel";
 import { parseSceneText } from "@/parsers/x32M32Parser";
-import { demoScene } from "@/lib/demoScene";
+import { routingStudioDemo } from "@/lib/routingStudioDemo";
+import { RoutingStudio } from "@/components/RoutingStudio";
 import type { MixerScene } from "@/types/routing";
 import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, CheckCircle2, FileDown, FileText, FileUp, Share2, Sparkles } from "lucide-react";
 import { buildVolunteerGuide } from "@/lib/volunteerGuide";
-import { defaultPrintOptions, type PrintOptions } from "@/lib/printOptions";
+import { defaultPrintOptions, type PrintOptions, type RoutePrintFocus } from "@/lib/printOptions";
 import { ROUTEVIEW } from "@/lib/siteConfig";
 
 const Index = () => {
@@ -30,12 +31,14 @@ const Index = () => {
   const handleParse = useCallback(
     (text: string, meta?: { fileName?: string; fileSize?: number }) => {
       setScene(parseSceneText(text, meta));
+      setPrintOptions(current=>({...current,focusRoute:undefined}));
     },
     [],
   );
 
-  const loadDemo = useCallback(() => setScene({ ...demoScene, parsedAt: new Date().toISOString() }), []);
-  const clear = useCallback(() => setScene(null), []);
+  const loadDemo = useCallback(() => {setPrintOptions(current=>({...current,focusRoute:undefined}));setScene(parseSceneText(routingStudioDemo, {fileName:"routeview-demo-sunday.scn",fileSize:routingStudioDemo.length}));}, []);
+  const clear = useCallback(() => {setScene(null);setPrintOptions(current=>({...current,focusRoute:undefined}));}, []);
+  const addTrace = useCallback((focusRoute:RoutePrintFocus)=>{setPrintOptions(current=>({...current, focusRoute}));document.getElementById("export-documentation")?.scrollIntoView({behavior:"smooth"});},[]);
 
   useEffect(() => {
     if (!scene) return;
@@ -52,10 +55,10 @@ const Index = () => {
         <div className="container relative py-10 md:py-14">
           <p className="prod-kicker text-primary/90">RouteView · X32 / M32 scene documentation</p>
           <h1 className="mt-3 max-w-4xl text-3xl font-bold tracking-tight md:text-5xl">
-            Turn an X32/M32 scene file into a volunteer-friendly sound board guide.
+            Understand every route in your X32/M32 scene.
           </h1>
           <p className="mt-4 max-w-2xl text-base text-white/75 md:text-lg">
-            Upload your <code className="font-mono">.scn</code> file, review the generated guide, then export it for your church media team.
+            Upload your <code className="font-mono">.scn</code> file. Trace saved routing, inspect the output patch, and prepare a clear handoff for your audio team.
           </p>
           <WorkflowMap activeStep={scene ? 3 : 1} tone="dark" />
           <div className="mt-6 flex flex-wrap gap-3">
@@ -90,6 +93,7 @@ const Index = () => {
             <DocumentationReadyPanel scene={scene} />
 
             <div ref={documentationRef} id="documentation" className="space-y-6">
+              <RoutingStudio key={scene.parsedAt+scene.fileName} scene={scene} onAddToReport={addTrace} />
               <section className="panel p-4 md:p-6">
                 <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
                   <div>

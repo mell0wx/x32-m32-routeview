@@ -4,6 +4,8 @@ import { buildVolunteerGuide, type GuideInput } from "@/lib/volunteerGuide";
 import { channelNumber } from "@/lib/sceneModel";
 import { Button } from "@/components/ui/button";
 import { FileDown, Headphones, Layers3, Mic2, Music2, Route, Search, SlidersHorizontal } from "lucide-react";
+import { RoutingPrintReport } from "@/components/RoutingStudio";
+import { outputKey } from "@/lib/routingEvidence";
 import { defaultPrintOptions, type PrintOptions } from "@/lib/printOptions";
 
 const SECTIONS = [
@@ -33,7 +35,7 @@ function activeSendSummary(input: GuideInput): string {
 function outputSummary(scene: MixerScene, source: string): string {
   const normalized = source.trim().toLowerCase();
   const outputs = scene.outputs
-    .filter((output) => output.source.trim().toLowerCase().includes(normalized) || normalized.includes(output.source.trim().toLowerCase()))
+    .filter((output) => output.source.trim().toLowerCase() === normalized || (/^bus\s+\d+$/.test(normalized) && outputKey(output) === "bus:" + Number(normalized.split(/\s+/)[1])))
     .map((output) => `${output.outputType} ${output.number}`);
   return outputs.length ? outputs.join(", ") : "Verify patch";
 }
@@ -68,6 +70,7 @@ export function ProductionSheet({ scene, printMode = false, printOptions = defau
         </section>
       ) : null}
 
+      {printMode ? <RoutingPrintReport scene={scene} technical={printOptions.profile === "technical"} focus={printOptions.focusRoute} /> : null}
       <header className="prod-header volunteer-guide-header">
         <div>
           <p className="prod-kicker">Volunteer Console Guide</p>

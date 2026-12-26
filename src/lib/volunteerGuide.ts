@@ -78,12 +78,13 @@ function busPurpose(bus: MixBus): string {
 }
 
 function outputPurpose(output: OutputPatch): string {
+  if (output.outputType === "Out") return "Internal output slot. Verify the downstream physical or digital bank in Signal Studio.";
   const text = `${output.outputType} ${output.source} ${output.notes ?? ""}`;
-  if (hasWords(text, ["lr", "main", "l+r", "left", "right"])) return "Main room or primary speaker feed.";
-  if (hasWords(text, ["stream", "broadcast", "record", "rec"])) return "Broadcast or recording destination.";
-  if (hasWords(text, ["matrix", "mtx", "delay", "fill", "lobby", "overflow"])) return "Extra output feed for another room, fill speaker, lobby, or overflow area.";
-  if (hasWords(text, ["bus", "monitor", "iem", "wedge"])) return "Monitor or auxiliary output.";
-  return "Physical or digital output from the console.";
+  if (hasWords(text, ["lr", "main", "l+r", "left", "right"])) return "Main LR assignment; confirm the actual speaker connection.";
+  if (hasWords(text, ["stream", "broadcast", "record", "rec"])) return "Name suggests a broadcast or recording destination; verify.";
+  if (hasWords(text, ["matrix", "mtx", "delay", "fill", "lobby", "overflow"])) return "Matrix or extra output assignment; verify its actual destination.";
+  if (hasWords(text, ["bus", "monitor", "iem", "wedge"])) return "Name suggests a monitor or auxiliary output; verify.";
+  return "Saved output assignment; physical endpoint not verified.";
 }
 
 function effectDetail(label: string): string {
@@ -153,7 +154,7 @@ export function buildVolunteerGuide(scene: MixerScene): VolunteerGuide {
 
   const mainRoom = mainOutputs.find((item) => hasWords(`${item.output.source} ${item.output.notes ?? ""}`, ["lr", "main"]));
   const livestream = monitorMixes.find((mix) => hasWords(`${mix.bus.name} ${mix.bus.type ?? ""}`, ["stream", "broadcast", "online", "record", "rec"]));
-  const pastorMic = activeInputs.find((input) => hasWords(input.label, ["pastor", "speaker", "sermon", "lav", "lectern", "pulpit"])) ?? activeInputs[0];
+  const pastorMic = activeInputs.find((input) => hasWords(input.label, ["pastor", "speaker", "sermon", "lav", "lectern", "pulpit"])) ;
   const choirMics = activeInputs.filter((input) => hasWords(input.label, ["choir"]));
   const drummerMix = monitorMixes.find((mix) => hasWords(mix.label, ["drum", "drummer"]));
   const keyboardMix = monitorMixes.find((mix) => hasWords(mix.label, ["key", "keys", "piano"]));
@@ -162,7 +163,7 @@ export function buildVolunteerGuide(scene: MixerScene): VolunteerGuide {
     {
       label: "Main Speakers",
       value: mainRoom ? `${mainRoom.output.source} -> ${mainRoom.label}` : "Check Main LR",
-      note: "Start here if the room has no audio.",
+      note: "Verify the physical bank patch before assuming a speaker connection.",
     },
     {
       label: "Livestream",
@@ -170,8 +171,8 @@ export function buildVolunteerGuide(scene: MixerScene): VolunteerGuide {
       note: "Check this before assuming online audio matches the room.",
     },
     {
-      label: pastorMic ? "Pastor Mic" : "First Input",
-      value: pastorMic ? `Channel ${channelNumber(pastorMic.channel.number)} - ${pastorMic.label}` : "No active input found",
+      label: "Pastor Mic",
+      value: pastorMic ? `Channel ${channelNumber(pastorMic.channel.number)} - ${pastorMic.label}` : "Not clearly labeled",
       note: "Confirm this during line check before service.",
     },
     {

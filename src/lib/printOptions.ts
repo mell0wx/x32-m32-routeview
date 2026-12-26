@@ -3,7 +3,10 @@ export type PrintTheme = "routeview" | "console" | "contrast" | "grayscale" | "r
 export type PrintDensity = "compact" | "standard" | "large";
 export type PrintPaper = "a4" | "letter";
 
+export interface RoutePrintFocus { id: string; direction: "to" | "from"; pathIndex: number; caption: string }
+
 export interface PrintOptions {
+  focusRoute?: RoutePrintFocus;
   profile: PrintProfile;
   theme: PrintTheme;
   density: PrintDensity;

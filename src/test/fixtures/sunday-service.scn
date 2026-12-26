@@ -1,7 +1,7 @@
 # 4.06
 # Sanitized fixture: a fictional Sunday service scene. Names, sources, and
 # levels are invented for parser tests and do not come from a real venue.
-/ch/01/config "Kick" 1 YE 33
+/ch/01/config "Kick" 1 YE 1
 /ch/01/grp %00000001 %00000000
 /ch/01/preamp +0.0 ON OFF 24 66
 /ch/01/delay ON 1.5
@@ -13,7 +13,7 @@
 /ch/01/mix ON -3.0 +0 POST 0
 /ch/01/mix/01 ON -12.0 +0 PRE 0
 /ch/01/mix/11 ON -20.0 +0 POST 0
-/ch/02/config "Vox Lead" 1 CY 34
+/ch/02/config "Vox Lead" 1 CY 2
 /ch/02/grp %00000010 %00000000
 /ch/02/preamp +6.0 ON OFF 80 66
 /ch/02/delay OFF 0.0
@@ -24,20 +24,20 @@
 /ch/02/automix ON 0.5
 /ch/02/mix ON -6.0 +0 POST 0
 /ch/02/mix/05 ON -2.5 +0 PRE 0
-/ch/03/config "Acoustic" 1 OR 35
+/ch/03/config "Acoustic" 1 OR 3
 /ch/03/preamp +3.0 OFF OFF 100 66
 /ch/03/eq ON 1 250.0 1.0 1.5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 /ch/03/mix ON -8.0 -10 POST 0
 /ch/03/mix/05 ON -10.0 -10 PRE 0
-/ch/04/config "Keys L" 1 MG 36
+/ch/04/config "Keys L" 1 MG 4
 /ch/04/preamp +0.0 OFF OFF 24 66
 /ch/04/dyn OFF -24.0 2.0 10.0 100.0 250.0 0 0
 /ch/04/mix OFF -oo +0 POST 0
-/ch/05/config "Pastor" 1 WH 37
+/ch/05/config "Pastor" 1 WH 5
 /ch/05/preamp +9.0 ON OFF 120 66
 /ch/05/automix ON 0.8
 /ch/05/mix ON -2.0 +0 POST 0
-/ch/06/config "Tracks L" 1 BL 38
+/ch/06/config "Tracks L" 1 BL 6
 /bus/01/config "IEM Drums" 1 GN
 /bus/01/mix ON -0.0 +0 POST 0
 /bus/05/config "IEM Vox" 1 CY

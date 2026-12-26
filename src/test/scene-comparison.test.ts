@@ -52,7 +52,7 @@ describe("compareScenes", () => {
     expect(find(comparison.changes, "input-3-removed")?.risk).toBe("high");
     expect(find(comparison.changes, "input-3-removed")?.summary).toContain("Acoustic");
     expect(find(comparison.changes, "bus-1-removed")?.risk).toBe("high");
-    expect(find(comparison.changes, "output-XLR:1-removed")).toBeDefined();
+    expect(find(comparison.changes, "output-Out:1-removed")).toBeDefined();
   });
 
   it("treats the reverse direction as additions, not removals", () => {

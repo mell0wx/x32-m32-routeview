@@ -13,6 +13,7 @@ export function PrintView({ scene, options }: { scene: MixerScene; options: Prin
     <div
       className="print-view hidden print:block"
       data-theme={options.theme}
+      data-profile={options.profile}
       data-density={options.density}
       data-paper={options.paper}
       style={style}

@@ -15,6 +15,7 @@
 // categorizes unknown lines for visibility, stores a capped raw debug sample,
 // and never throws.
 
+import { resolveRouting } from "@/lib/routingEvidence";
 import type {
   ChannelProcessingSnapshot,
   DCAGroup,
@@ -111,9 +112,10 @@ function ensureChannel(channelMap: Map<number, InputChannel>, number: number): I
 }
 
 function parseChannel(line: string): InputChannel | null {
-  const m = line.match(/^\/ch\/(\d{1,2})\/config\b\s*(.*)$/);
+  const m = line.match(/^\/ch\/(\d{1,2})\/config(?:\s+|$)(.*)$/);
   if (!m) return null;
   const number = parseInt(m[1], 10);
+  if (number < 1 || number > 32) return null;
   const rest = m[2] ?? "";
   const nameMatch = rest.match(NAME_RE);
   const tokens = rest.replace(NAME_RE, "").trim().split(/\s+/).filter(Boolean);
@@ -132,9 +134,9 @@ function parseChannelDcaAssignment(line: string): { channel: number; dcas: numbe
 function normalizeSendTap(value?: string): string | undefined {
   const tap = value?.toUpperCase();
   if (!tap) return undefined;
-  if (tap.includes("PRE")) return "PRE-FADER";
-  if (tap.includes("POST")) return "POST-FADER";
-  if (tap.includes("EQ")) return "POST-EQ";
+  if (tap === "PRE") return "PRE-FADER";
+  if (tap === "POST") return "POST-FADER";
+  if (tap === "EQ->") return "POST-EQ";
   return tap;
 }
 
@@ -143,11 +145,9 @@ function parseChannelPreamp(line: string): { channel: number; summary: string } 
   if (!m) return null;
   const channel = parseInt(m[1], 10);
   const tokens = m[2].trim().split(/\s+/).filter(Boolean);
-  const gain = tokens[0] ?? "—";
-  const phantom = tokens[1] ? `48V ${tokens[1]}` : undefined;
-  const polarity = tokens[2] ? `Pol ${tokens[2]}` : undefined;
-  const padOrFilter = tokens[3] ? `Pad/HPF ${tokens[3]}` : undefined;
-  return { channel, summary: [`Gain ${gain}`, phantom, polarity, padOrFilter].filter(Boolean).join("; ") };
+  const trim = tokens[0] ?? "Unknown";
+  const invert = ["ON", "OFF"].includes(tokens[1]) ? tokens[1] : "Unknown";
+  return { channel, summary: `Trim ${trim} · Invert ${invert} · Headamp unknown` };
 }
 
 type ChannelProcessingKey = keyof ChannelProcessingSnapshot;
@@ -198,44 +198,47 @@ function parseChannelSend(line: string): { channel: number; send: NonNullable<In
   const channel = parseInt(m[1], 10);
   const bus = parseInt(m[2], 10);
   const tokens = m[3].trim().split(/\s+/).filter(Boolean);
+  if (channel < 1 || channel > 32 || bus < 1 || bus > 16 || !["OFF", "ON"].includes(tokens[0])) return null;
   const enabled = tokens[0] === "ON";
   const level = tokens[1] ?? "—";
-  const tapToken = tokens.find((token) => /PRE|POST|EQ->/i.test(token));
-  const pan = tokens.find((token, index) => index > 1 && /^[-+]?\d+$/.test(token));
+  if (level !== "-oo" && (!/^[+-]?\d+(?:\.\d+)?$/.test(level) || +level < -90 || +level > 10)) return null;
+  const tapToken = tokens.find(token => /^(PRE|POST|EQ->|<-EQ|IN\/LC|GRP)(\+M)?$/i.test(token));
+  const pan = /^[-+]?\d+$/.test(tokens[2]) ? tokens[2] : undefined;
   return { channel, send: { bus, enabled, level, pan, tap: normalizeSendTap(tapToken) } };
 }
 
 function parseBus(line: string): MixBus | null {
-  const m = line.match(/^\/bus\/(\d{1,2})\/config\b\s*(.*)$/);
+  const m = line.match(/^\/bus\/(\d{1,2})\/config(?:\s+|$)(.*)$/);
   if (!m) return null;
   const number = parseInt(m[1], 10);
   const rest = m[2] ?? "";
   const nameMatch = rest.match(NAME_RE);
+  if (number < 1 || number > 16) return null;
   return { number, name: cleanLabel(nameMatch?.[1], `Bus ${number}`), type: "Mix Bus" };
 }
 
 function parseDCA(line: string): DCAGroup | null {
-  const m = line.match(/^\/dca\/(\d)\/config\b\s*(.*)$/);
+  const m = line.match(/^\/dca\/(\d)\/config(?:\s+|$)(.*)$/);
   if (!m) return null;
   const number = parseInt(m[1], 10);
   const rest = m[2] ?? "";
   const nameMatch = rest.match(NAME_RE);
+  if (number < 1 || number > 8) return null;
   return { number, name: cleanLabel(nameMatch?.[1], `DCA ${number}`), assignedChannels: [] };
 }
 
 interface OutputPattern { re: RegExp; type: OutputType; numberFrom: (m: RegExpMatchArray) => string | number; }
 const OUTPUT_PATTERNS: OutputPattern[] = [
-  { re: /^\/outputs\/main\/(\d{2})\s+(.+)$/, type: "XLR", numberFrom: (m) => parseInt(m[1], 10) },
+  { re: /^\/outputs\/main\/(\d{2})\s+(.+)$/, type: "Out", numberFrom: (m) => parseInt(m[1], 10) },
   { re: /^\/outputs\/aux\/(\d{2})\s+(.+)$/, type: "Aux", numberFrom: (m) => parseInt(m[1], 10) },
   { re: /^\/outputs\/p16\/(\d{2})\s+(.+)$/, type: "Ultranet", numberFrom: (m) => parseInt(m[1], 10) },
-  { re: /^\/outputs\/aes\/(\d{2})\s+(.+)$/, type: "AES50-A", numberFrom: (m) => parseInt(m[1], 10) },
-  { re: /^\/outputs\/rec\/(\d{2})\s+(.+)$/, type: "Card", numberFrom: (m) => parseInt(m[1], 10) },
-  { re: /^\/config\/routing\/MATRIX\b\s*(.*)$/, type: "Matrix", numberFrom: () => "block" },
+  { re: /^\/outputs\/aes\/(\d{2})\s+(.+)$/, type: "AES/EBU", numberFrom: (m) => parseInt(m[1], 10) },
+  { re: /^\/outputs\/rec\/(\d{2})\s+(.+)$/, type: "Recorder", numberFrom: (m) => parseInt(m[1], 10) },
 ];
 
 function describeOutputSource(code: string): string {
-  const sourceCode = Number.parseInt(code, 10);
-  if (Number.isNaN(sourceCode)) return code;
+  const sourceCode = /^\d+$/.test(code) ? Number(code) : NaN;
+  if (Number.isNaN(sourceCode)) return `Unknown (${code})`;
   if (sourceCode === 0) return "Off";
   if (sourceCode === 1) return "Main L";
   if (sourceCode === 2) return "Main R";
@@ -245,7 +248,7 @@ function describeOutputSource(code: string): string {
   if (sourceCode >= 26 && sourceCode <= 57) return `Direct Ch ${sourceCode - 25}`;
   if (sourceCode >= 58 && sourceCode <= 65) return `Aux In ${sourceCode - 57}`;
   if (sourceCode >= 66 && sourceCode <= 73) return `FX Return ${sourceCode - 65}`;
-  return `Source ${sourceCode}`;
+  return ["Monitor L", "Monitor R", "Talkback"][sourceCode - 74] ?? `Unknown (${code})`;
 }
 
 function parseOutput(line: string): OutputPatch | null {
@@ -257,51 +260,22 @@ function parseOutput(line: string): OutputPatch | null {
       const tap = args[1];
       const option = args[2];
       const notes = [tap ? `Tap: ${tap}` : undefined, option ? `Option: ${option}` : undefined, /^\d+$/.test(sourceCode) ? `Raw source: ${sourceCode}` : undefined].filter(Boolean).join("; ");
-      return { outputType: p.type, number: p.numberFrom(m), source: sourceCode ? describeOutputSource(sourceCode) : "—", notes };
+      const number = Number(p.numberFrom(m));
+      const max = p.type === "Out" || p.type === "Ultranet" ? 16 : p.type === "Aux" ? 6 : 2;
+      if (number < 1 || number > max) return null;
+      return { outputType: p.type, number, code: sourceCode, tap, option, source: sourceCode ? describeOutputSource(sourceCode) : "—", notes };
     }
   }
   return null;
 }
 
 function parseRoutingBlock(line: string): RoutingBlock | null {
-  const m = line.match(/^\/config\/routing\/([A-Za-z0-9]+)\b\s*(.*)$/);
+  const m = line.match(/^\/config\/routing\/([A-Za-z0-9]+)(?:\s+|$)(.*)$/);
   if (!m) return null;
   const blockName = m[1];
+  if (!["IN", "PLAY", "OUT", "AES50A", "AES50B", "CARD", "routswitch"].includes(blockName)) return null;
   const assignments = (m[2] ?? "").trim().split(/\s+/).filter(Boolean);
   return { blockName, assignments };
-}
-
-function prettyInputRange(token: string, channelOffset: number): string | undefined {
-  const normalized = token.toUpperCase();
-  const range = normalized.match(/^(AN|AUX|CARD|A|B|AES50A|AES50B)-?(\d+)(?:-(\d+))?$/);
-  if (!range) return token;
-
-  const prefix = range[1];
-  const start = parseInt(range[2], 10);
-  const label =
-    prefix === "AN"
-      ? "Local In"
-      : prefix === "A" || prefix === "AES50A"
-        ? "AES50-A"
-        : prefix === "B" || prefix === "AES50B"
-          ? "AES50-B"
-          : prefix === "AUX"
-            ? "Aux In"
-            : "Card";
-
-  return `${label} ${start + channelOffset}`;
-}
-
-function inputSourcesFromRouting(assignments: string[]): Map<number, string> {
-  const map = new Map<number, string>();
-  assignments.slice(0, 4).forEach((token, blockIndex) => {
-    for (let offset = 0; offset < 8; offset += 1) {
-      const channel = blockIndex * 8 + offset + 1;
-      const source = prettyInputRange(token, offset);
-      if (source) map.set(channel, source);
-    }
-  });
-  return map;
 }
 
 function categorizeUnrecognizedLine(line: string): UnrecognizedCategoryKey {
@@ -357,14 +331,20 @@ export const x32M32Parser: MixerParser = {
     const dcaMap = new Map<number, DCAGroup>();
     const channelDcaMap = new Map<number, number[]>();
     const unrecognizedCategoryMap = new Map<UnrecognizedCategoryKey, UnrecognizedCategory>();
-    let inputRouting: RoutingBlock | undefined;
+    const outputs = new Map<string, OutputPatch>();
+    const blocks = new Map<string, RoutingBlock>();
 
-    for (const raw of lines) {
+    for (const [idx, raw] of lines.entries()) {
       const line = raw.trim();
       if (!line || line.startsWith("#")) continue;
 
+      const index = line.match(/^\/(ch|bus|dca)\/(\d+)\//);
+      if (index && (+index[2] < 1 || +index[2] > (index[1] === "ch" ? 32 : index[1] === "bus" ? 16 : 8))) {
+        addUnrecognizedLine(unrecognizedCategoryMap, scene, line);
+        continue;
+      }
       const ch = parseChannel(line);
-      if (ch) { channelMap.set(ch.number, { ...(channelMap.get(ch.number) ?? {}), ...ch }); continue; }
+      if (ch) { channelMap.set(ch.number, { ...(channelMap.get(ch.number) ?? {}), ...ch, selector: ch.source, sourceLine: idx + 1 }); continue; }
 
       const chDca = parseChannelDcaAssignment(line);
       if (chDca) { channelDcaMap.set(chDca.channel, chDca.dcas); continue; }
@@ -398,34 +378,35 @@ export const x32M32Parser: MixerParser = {
       if (dca) { dcaMap.set(dca.number, dca); continue; }
 
       const out = parseOutput(line);
-      if (out) { scene.outputs.push(out); continue; }
+      if (out) { outputs.set(`${out.outputType}:${out.number}`, { ...out, line: idx + 1 }); continue; }
 
       const block = parseRoutingBlock(line);
-      if (block) { scene.routingBlocks.push(block); if (block.blockName === "IN") inputRouting = block; continue; }
+      if (block) { blocks.set(block.blockName, block); continue; }
 
       if (line.startsWith("/")) addUnrecognizedLine(unrecognizedCategoryMap, scene, line);
     }
 
-    const inputSourceMap = inputRouting ? inputSourcesFromRouting(inputRouting.assignments) : new Map<number, string>();
-
+    scene.outputs = [...outputs.values()];
+    scene.routingBlocks = [...blocks.values()];
     for (const [channel, dcas] of channelDcaMap) {
       const ch = channelMap.get(channel);
       if (!ch) continue;
       ch.dcaAssignments = dcas.map((dcaNumber) => dcaMap.get(dcaNumber)?.name ?? `DCA ${dcaNumber}`);
-      ch.source = inputSourceMap.get(channel) ?? ch.source;
+
       for (const dcaNumber of dcas) {
         const dca = dcaMap.get(dcaNumber);
         if (dca) dca.assignedChannels = [...(dca.assignedChannels ?? []), channel].sort((a, b) => a - b);
       }
     }
 
-    for (const [channel, ch] of channelMap) ch.source = inputSourceMap.get(channel) ?? ch.source;
+
 
     scene.inputs = Array.from(channelMap.values()).sort((a, b) => a.number - b.number);
     scene.buses = Array.from(busMap.values()).sort((a, b) => a.number - b.number);
     scene.dcas = Array.from(dcaMap.values()).sort((a, b) => a.number - b.number);
     scene.unrecognizedCategories = Array.from(unrecognizedCategoryMap.values()).sort((a, b) => b.count - a.count);
 
+    resolveRouting(scene, lines);
     const hasAny = scene.inputs.length || scene.buses.length || scene.outputs.length;
     if (!hasAny) {
       scene.status = "Missing Data";
@@ -437,6 +418,10 @@ export const x32M32Parser: MixerParser = {
       scene.warnings.push("Some sections (inputs, buses, or outputs) were missing or unrecognized.");
     }
 
+    const unresolved = scene.inputs.filter(c => !c.source || c.source.includes("unresolved")).length;
+    if (unresolved) scene.warnings.push(`${unresolved} input source(s) need patch verification.`);
+    if (scene.routing?.duplicateCount) scene.warnings.push(`${scene.routing.duplicateCount} repeated command(s). Last supported row wins. Review source lines.`);
+    if (scene.unrecognizedCategories.length) scene.warnings.push("Some commands are only partly interpreted. Review details before handoff.");
     const miscellaneousCount = scene.unrecognizedCategories
       .filter((category) => category.category === "Miscellaneous")
       .reduce((sum, category) => sum + category.count, 0);

@@ -1,3 +1,4 @@
+import { outputKey } from "./routingEvidence";
 import type { ChannelSend, InputChannel, MixerScene, MixBus, OutputPatch, RoutingBlock } from "@/types/routing";
 
 export interface DerivedInput {
@@ -64,26 +65,17 @@ export function isActiveSend(send: ChannelSend): boolean {
   return send.enabled && send.level !== "-oo" && send.level !== "—";
 }
 
-function outputSourceMatchesBus(output: OutputPatch, busNumber: number): boolean {
-  const normalized = output.source.trim().toLowerCase();
-  const compact = normalized.replace(/\s+/g, " ");
-
-  return (
-    compact === `bus ${busNumber}` ||
-    compact === `mix bus ${busNumber}` ||
-    compact.startsWith(`bus ${busNumber} `) ||
-    compact.startsWith(`mix bus ${busNumber} `)
-  );
+export function outputSourceMatchesBus(output: OutputPatch, busNumber: number): boolean {
+  return outputKey(output) === "bus:" + busNumber;
 }
 
 function outputSourceMatchesInput(output: OutputPatch, channelNumberValue: number): boolean {
-  const normalized = output.source.trim().toLowerCase();
-  return normalized === `direct ch ${channelNumberValue}` || normalized === `ch ${channelNumberValue}` || normalized === `channel ${channelNumberValue}`;
+  return outputKey(output) === "ch:" + channelNumberValue;
 }
 
 function isMappedOutput(output: OutputPatch): boolean {
   const source = output.source.trim().toLowerCase();
-  return !!source && source !== "—" && source !== "off";
+  return !source.startsWith("unknown") && !!source && source !== "—" && source !== "off";
 }
 
 function outputBanks(outputs: OutputPatch[], size = 4): OutputBank[] {
@@ -130,7 +122,13 @@ export function buildDerivedSceneModel(scene: MixerScene): DerivedSceneModel {
     return { channel, isActive, activeSends };
   });
 
-  const buses: DerivedBus[] = scene.buses.map((bus) => {
+  const known = new Map(scene.buses.map(b => [b.number, b]));
+  for (const { channel } of inputs) {
+    for (const {bus} of channel.sends ?? []) {
+      if (!known.has(bus)) known.set(bus, {number:bus, name:"Name unknown", type:"Definition missing"});
+    }
+  }
+  const buses: DerivedBus[] = [...known.values()].sort((a,b) => a.number-b.number).map((bus) => {
     const sendingInputs = scene.inputs
       .map((channel) => {
         const send = (channel.sends ?? []).find((item) => item.bus === bus.number);
@@ -160,7 +158,7 @@ export function buildDerivedSceneModel(scene: MixerScene): DerivedSceneModel {
     }
 
     for (const send of input.activeSends) {
-      const bus = scene.buses.find((item) => item.number === send.bus);
+      const bus = known.get(send.bus);
       const outputs = scene.outputs.filter((output) => outputSourceMatchesBus(output, send.bus));
       signalTraces.push({
         id: `ch-${input.channel.number}-bus-${send.bus}`,

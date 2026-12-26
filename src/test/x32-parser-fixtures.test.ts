@@ -15,9 +15,9 @@ describe("parseSceneText with the Sunday service fixture", () => {
     expect(scene.inputs).toHaveLength(6);
     expect(scene.buses).toHaveLength(3);
     expect(scene.dcas).toHaveLength(2);
-    expect(scene.outputs).toHaveLength(7);
+    expect(scene.outputs).toHaveLength(6);
     expect(scene.routingBlocks).toHaveLength(2);
-    expect(scene.warnings).toEqual([]);
+    expect(scene.warnings).toContain("Some commands are only partly interpreted. Review details before handoff.");
   });
 
   it("parses channel processing into the processing snapshot", () => {
@@ -25,7 +25,7 @@ describe("parseSceneText with the Sunday service fixture", () => {
     expect(kick).toMatchObject({ number: 1, name: "Kick", source: "Local In 1", dcaAssignments: ["Drums"] });
     expect(kick.processing).toMatchObject({
       delay: "ON · 1.5 ms",
-      preamp: expect.stringContaining("Gain +0.0"),
+      preamp: expect.stringContaining("Trim +0.0"),
       gate: "ON · Thr -50.0",
       dynamics: "ON · Thr -24.0",
       insert: "ON · POST · Sel 1",
@@ -86,10 +86,9 @@ describe("parseSceneText with the Sunday service fixture", () => {
     expect(categories).not.toContain("Miscellaneous");
   });
 
-  it("keeps the matrix routing line as a matrix output patch", () => {
-    expect(scene.outputs).toContainEqual(
-      expect.objectContaining({ outputType: "Matrix", number: "block", source: "MTX1-6" }),
-    );
+  it("does not fabricate a physical output from an unsupported MATRIX block", () => {
+    expect(scene.outputs).not.toContainEqual(expect.objectContaining({ outputType: "Matrix" }));
+    expect(categoryNames(scene)).toContain("Routing Detail");
   });
 });
 

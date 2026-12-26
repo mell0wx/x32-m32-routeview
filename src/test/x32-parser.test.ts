@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseSceneText } from "@/parsers/x32M32Parser";
 
 const sceneFixture = `# 4.06
-/ch/01/config "Kick" 1 YE 33
+/ch/01/config "Kick" 1 YE 1
 /ch/01/grp %00000001 %00000000
 /ch/01/preamp +0.0 ON OFF 24 66
 /ch/01/mix/01 ON -12.0 +0 PRE 0
-/ch/02/config "Vox" 1 CY 34
+/ch/02/config "Vox" 1 CY 2
 /ch/02/mix/13 ON -6.0 +0 POST 0
-/ch/17/config "Spare Wireless" 1 GN 35
+/ch/17/config "Spare Wireless" 1 GN 17
 /bus/01/config "Wedge" 1 GN
 /bus/13/config "Broadcast" 1 CY
 /dca/1/config "Band" WH
@@ -37,7 +37,7 @@ describe("parseSceneText", () => {
       dcaAssignments: ["Band"],
     });
 
-    expect(scene.inputs[0].processing?.preamp).toContain("48V ON");
+    expect(scene.inputs[0].processing?.preamp).toContain("Headamp unknown");
     expect(scene.inputs[0].sends).toEqual([
       { bus: 1, enabled: true, level: "-12.0", pan: "+0", tap: "PRE-FADER" },
     ]);
@@ -49,7 +49,7 @@ describe("parseSceneText", () => {
     });
 
     expect(scene.unrecognizedCategories?.map((category) => category.category)).toContain("User Routing");
-    expect(scene.warnings).toEqual([]);
+    expect(scene.warnings).toContain("Some commands are only partly interpreted. Review details before handoff.");
   });
 
   it("marks unsupported content clearly", () => {

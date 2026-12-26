@@ -4,6 +4,9 @@
 export type MixerType = "X32/M32" | "Unknown";
 
 export type OutputType =
+  | "Out"
+  | "AES/EBU"
+  | "Recorder"
   | "XLR"
   | "Aux"
   | "AES50-A"
@@ -52,6 +55,10 @@ export interface InputChannel {
   number: number;
   name: string;
   source?: string;
+  selector?: string;
+  bank?: "IN" | "PLAY";
+  sourceLine?: number;
+  bankLine?: number;
   color?: string;
   icon?: string;
   dcaAssignments?: string[];
@@ -77,6 +84,10 @@ export interface OutputPatch {
   outputType: OutputType;
   number: number | string;
   source: string;
+  code?: string;
+  tap?: string;
+  option?: string;
+  line?: number;
   notes?: string;
 }
 
@@ -85,7 +96,32 @@ export interface RoutingBlock {
   assignments: string[];
 }
 
+export interface RoutingPort {
+  bank: "OUT" | "CARD" | "AES50A" | "AES50B";
+  position: number;
+  from?: string;
+  slot?: string;
+  line: number;
+}
+export interface MixLink {
+  from: string;
+  to: string;
+  state: "ON" | "OFF";
+  level?: string;
+  line: number;
+}
 export interface MixerScene {
+  routing?: {
+    format?: string;
+    mode?: "REC" | "PLAY";
+    ports: RoutingPort[];
+    links: MixLink[];
+    labels: Record<string, string>;
+    pairs: string[];
+    masters: Record<string, string>;
+    duplicateCount: number;
+    commandCount: number;
+  };
   mixerType: MixerType;
   fileName?: string;
   fileSize?: number;

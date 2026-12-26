@@ -100,8 +100,9 @@ export function ExportTab({
           </div>
         </div>
 
-        <div className="export-control-grid">
-          <SelectField label="Document profile" value={printOptions.profile} onChange={(value) => updatePrintOption("profile", value as PrintOptions["profile"])}>
+        {printOptions.focusRoute?<div className="rv-selected-report"><strong>Included trace: {printOptions.focusRoute.caption}</strong><button type="button" onClick={()=>updatePrintOption("focusRoute",undefined)}>Remove trace</button></div>:null}
+          <div className="export-control-grid">
+          <SelectField label="Document profile" value={printOptions.profile} onChange={(value) => onPrintOptionsChange({...printOptions, profile:value as PrintOptions["profile"], documentTitle: printOptions.documentTitle === "Volunteer Console Guide" || printOptions.documentTitle === "Technical Routing Report" ? (value === "technical" ? "Technical Routing Report" : "Volunteer Console Guide") : printOptions.documentTitle})}>
             <option value="volunteer">Volunteer Guide</option>
             <option value="technical">Technical Report</option>
           </SelectField>
