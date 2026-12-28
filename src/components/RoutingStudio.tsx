@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { RouteDiagnostics } from "@/components/RouteDiagnostics";
 import { ArrowRight, AudioLines, CircleAlert, GitBranch, ListFilter, Route, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { RoutePrintFocus } from "@/lib/printOptions";
 import type { MixerScene } from "@/types/routing";
@@ -27,13 +28,13 @@ function initialDestination(m:RouteModel) {
 }
 export function RoutingStudio({scene,onAddToReport}:{scene:MixerScene;onAddToReport?:(focus:RoutePrintFocus)=>void}) {
   const model=useMemo(()=>buildRouteModel(scene),[scene]);
-  const [mode,setMode]=useState<"trace"|"patch"|"matrix">("trace");
+  const [mode,setMode]=useState<"trace"|"patch"|"matrix"|"diagnostics">("trace");
   const [direction,setDirection]=useState<"to"|"from">("to");
   const [selected,setSelected]=useState(()=>initialDestination(model));
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState<"all"|"configured"|"unresolved"|"off">("all");
   const [pathIndex,setPathIndex]=useState(0);
-  const choices=direction==="to"?[...model.destinations].sort((a,b)=>Number(!a.id.startsWith("port:OUT:"))-Number(!b.id.startsWith("port:OUT:")) || Number(a.stage!=="port")-Number(b.stage!=="port")):model.origins;
+  const choices=direction==="to"?[...model.destinations,...model.origins.filter(n=>n.stage==="mix"||n.stage==="matrix")].sort((a,b)=>Number(!a.id.startsWith("port:OUT:"))-Number(!b.id.startsWith("port:OUT:")) || Number(a.stage!=="port")-Number(b.stage!=="port")):model.origins;
   const filtered=choices.filter(n=>(status==="all"||n.state===status)&&[n.title,n.detail,n.id].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
   const effective=model.nodes.has(selected)?selected:choices[0]?.id??"";
   const target=model.nodes.get(effective);
@@ -50,7 +51,7 @@ export function RoutingStudio({scene,onAddToReport}:{scene:MixerScene;onAddToRep
     </div>
     <div className="rv-stats">{stats.map(s=><div key={s.label}><span>{s.label}</span><strong>{s.value}</strong></div>)}</div>
     <div className="rv-mode" aria-label="Routing workspace views">
-      {([{id:"trace",label:"Trace explorer",icon:Route},{id:"patch",label:"I/O patch",icon:GitBranch},{id:"matrix",label:"Send matrix",icon:SlidersHorizontal}] as const).map(t=><button key={t.id} type="button" aria-pressed={mode===t.id} onClick={()=>setMode(t.id)}><t.icon size={16} aria-hidden="true"/>{t.label}</button>)}
+      {([{id:"trace",label:"Trace explorer",icon:Route},{id:"patch",label:"I/O patch",icon:GitBranch},{id:"matrix",label:"Send matrix",icon:SlidersHorizontal},{id:"diagnostics",label:"Troubleshoot",icon:CircleAlert}] as const).map(t=><button key={t.id} type="button" aria-pressed={mode===t.id} onClick={()=>setMode(t.id)}><t.icon size={16} aria-hidden="true"/>{t.label}</button>)}
     </div>
     {mode==="trace"?<div className="rv-workspace">
       <aside className="rv-browser">
@@ -72,7 +73,7 @@ export function RoutingStudio({scene,onAddToReport}:{scene:MixerScene;onAddToRep
         {path && onAddToReport && <button className="rv-report-add" type="button" onClick={()=>onAddToReport({id:effective,direction,pathIndex,caption:target?.title??"Selected trace"})}>Add selected path to PDF <ArrowRight size={14} aria-hidden="true"/></button>}
         <div className="rv-warning-note"><CircleAlert size={16} aria-hidden="true"/><p>Physical equipment at the far end of AES50, Card, and XLR bank assignments requires on-site verification.</p></div>
       </aside>
-    </div>:mode==="patch"?<div className="rv-panel"><div className="rv-panel-title"><h3>Output patch inventory</h3><p>Internal Out slots are separate from connector or bank destinations. Select any assignment to trace upstream.</p></div><div className="rv-tablewrap"><table className="rv-table"><thead><tr><th>Output / slot</th><th>Configured source or slot</th><th>State</th><th>Trace</th></tr></thead><tbody>{model.destinations.map(n=><tr key={n.id}><th scope="row">{n.title}<small>{formatStage(n.stage)}</small></th><td>{n.detail??"Not resolved"}</td><td><Status state={n.state}/></td><td><button type="button" className="rv-link" onClick={()=>select(n.id,"to")} aria-label={"Trace "+n.title}>Trace <ArrowRight size={14} aria-hidden="true"/></button></td></tr>)}</tbody></table></div></div>:<SendMatrix model={model} onTrace={(id)=>select(id,"from")}/>}
+    </div>:mode==="patch"?<div className="rv-panel"><div className="rv-panel-title"><h3>Output patch inventory</h3><p>Internal Out slots are separate from connector or bank destinations. Select any assignment to trace upstream.</p></div><div className="rv-tablewrap"><table className="rv-table"><thead><tr><th>Output / slot</th><th>Configured source or slot</th><th>State</th><th>Trace</th></tr></thead><tbody>{model.destinations.map(n=><tr key={n.id}><th scope="row">{n.title}<small>{formatStage(n.stage)}</small></th><td>{n.detail??"Not resolved"}</td><td><Status state={n.state}/></td><td><button type="button" className="rv-link" onClick={()=>select(n.id,"to")} aria-label={"Trace "+n.title}>Trace <ArrowRight size={14} aria-hidden="true"/></button></td></tr>)}</tbody></table></div></div>:mode==="matrix"?<SendMatrix model={model} onTrace={(id)=>select(id,"from")}/>:<RouteDiagnostics scene={scene} model={model} onTrace={id=>select(id,"to")}/>}
     <p className="rv-foot">Scene format {scene.routing?.format??"not identified"} · Active bank {scene.routing?.mode??"not explicit"} · {model.disabled} saved disabled or −∞ connections excluded from traces. No automatic inference of audio flow through undocumented commands.</p>
   </section>;
 }

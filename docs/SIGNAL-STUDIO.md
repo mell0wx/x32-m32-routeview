@@ -15,3 +15,15 @@ Open the local RouteView app, select **Preview with Demo** (fictional scene) or 
 - Actual Chromium local-only verification covers desktop 1440, phone 390, narrow 320, trace, search, I/O inventory, send matrix, selected trace inclusion, volunteer A4 and technical Letter PDF. No external requests permitted. PDF output reviewed page by page via Poppler. Sample images/PDFs use only the fictional demo.
 - Existing source checkout preserved; this is a separate local branch. No push/deployment, no billing, no real venue scene loaded or live console accessed.
 - Known gap: full firmware/device-specific patch enumeration, scene command variants (child commands vs packed rows), unmodeled internal DSP, physical stagebox ports and downstream cabling are not guaranteed. Next production gate: test sanitized real scenes against X32-Edit / M32-Edit or engineer-verified route inventory, especially main/monitor/stream and AES50/card; only then consider paid product features.
+
+## Guided troubleshooting milestone - 2026-12-28
+
+The Signal Studio now includes **Troubleshoot**. Choose a channel or mix and the expected bus, matrix, logical output slot or connector/bank. The pairwise graph search distinguishes an explicitly enabled path, a known disabled send/assignment, unresolved routing, and absence of parsed path. A complete enabled path takes precedence over a disabled alternative; cycles are bounded by visited nodes. No missing send is fabricated or assumed off. Each path exposes relevant saved line numbers and raw command evidence in the local interface.
+
+The interactive checklist records operator-reported verification, resets when either selection changes, and produces a local Markdown handoff and on-screen text preview. It never measures or controls the mixer. The existing trace explorer, send matrix, I/O patch, comparison and PDF flows remain available.
+
+Validation on fictional demo: vocal to Broadcast -> Matrix -> Out 5 -> XLR bank 5 is a configured chain; Pastor to IEM Vocal is explicitly disabled; Kick to IEM Vocal has no explicit saved send. Browser-visible controls, checklist progress/reset, text preview and cross-navigation verified. At 320 and 390 CSS-pixel widths no page overflow after correcting the existing volunteer-section heading layout. The browser's download event was not observable in the connected session; the download blob, filename and anchor invocation are regression-tested, and the full report is always available as selectable on-screen text. No new dependencies, no scene transfers or live console changes.
+
+Production acceptance still requires the current exported scene plus an engineer's independent verification of actual output hardware, tap, physical patch and firmware behavior. This local milestone is not a claim of live-signal diagnosis or readiness to charge for the product. The existing public deployment stays unchanged.
+
+To review on the desktop: run the existing Private RouteView Preview.cmd (loopback only), choose Preview With Demo, select Troubleshoot. Local source branch eon/visual-routing-studio.
