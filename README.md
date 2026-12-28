@@ -6,7 +6,7 @@ RouteView turns **Behringer X32** and **Midas M32** scene (`.scn`) files into re
 
 **Source:** <https://github.com/mell0wx/x32-m32-routeview>
 
-**Status:** v1.0.0 is released; the branded Vercel custom-domain cutover requires the owner steps in [docs/deployment.md](docs/deployment.md).
+**Status:** Signal Studio adds evidence-backed routing and guided troubleshooting to the v1.0.0 foundation. See [Signal Studio](docs/SIGNAL-STUDIO.md) for supported scene semantics and limitations.
 
 ![RouteView production sheet](docs/assets/screenshots/routeview-production-sheet.png)
 
@@ -23,6 +23,9 @@ Scene content stays in the browser. RouteView does not connect to a console, upl
 - normalized channels, buses, DCAs, outputs, routing blocks, and topology helpers
 - volunteer-facing production sheet with search, jump links, collapsible sections, highlights, reset, and no-results feedback
 - routing summaries, signal-flow views, graph views, warnings, and parser bucket summaries
+- Signal Studio: interactive signal tracing, connector/bank versus internal-slot patch inventory, and channel-to-bus send matrix
+- guided source-to-destination troubleshooting, with explicit disabled versus missing/unresolved routes, source-line evidence and operator verification checklist
+- selected trace and routing atlas in volunteer or technical PDFs, plus local Markdown troubleshooting handoff
 - conservative handling that surfaces unsupported or partially parsed commands instead of guessing
 - Markdown, HTML, JSON, plain-text, CSV, and browser print/PDF exports
 - clean scene/date-based export filenames
