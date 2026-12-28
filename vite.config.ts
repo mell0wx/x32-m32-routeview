@@ -28,7 +28,7 @@ function publicSitePlugin(siteUrl: string): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const fallback = mode === "production" ? ROUTEVIEW.productionUrl : ROUTEVIEW.localUrl;
+  const fallback = (mode === "production" || mode === "cloudflare") ? ROUTEVIEW.productionUrl : ROUTEVIEW.localUrl;
   const siteUrl = resolveSiteUrl(env.VITE_SITE_URL, fallback);
 
   return {

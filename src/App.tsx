@@ -14,7 +14,7 @@ const App = () => {
       {route === "index" ? <Index /> : <NotFound />}
       {/* Privacy-friendly page-view analytics. No cookies, no personal data,
           and it only records visits on the Vercel deployment. */}
-      {import.meta.env.PROD && window.location.hostname === "routeview.mell0wx.tech" ? <Analytics /> : null}
+      {import.meta.env.PROD && import.meta.env.MODE !== "cloudflare" && window.location.hostname === "routeview.mell0wx.tech" ? <Analytics /> : null}
     </TooltipProvider>
   );
 };

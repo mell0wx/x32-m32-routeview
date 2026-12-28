@@ -52,7 +52,7 @@ Additional screenshots:
 - Radix UI primitives
 - Vitest
 - ESLint
-- Vercel static deployment
+- Static deployment: Vercel production, Cloudflare Workers Static Assets migration staged
 
 See [docs/architecture.md](docs/architecture.md) for runtime boundaries and source layout.
 
@@ -97,7 +97,7 @@ Automated coverage includes parser, scene model, topology graph, upload validati
 
 ## Deployment
 
-RouteView remains an independent Vercel project. It is not deployed through, proxied by, embedded in, or merged into the `mell0wx.tech` portfolio runtime.
+RouteView remains an independent static application. The Cloudflare migration is described in [docs/cloudflare-migration.md](docs/cloudflare-migration.md); the existing Vercel deployment is retained until the custom domain cutover and rollback are verified.
 
 The production Vercel project should set:
 
