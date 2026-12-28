@@ -27,6 +27,6 @@ Do not decommission the Vercel project until the custom hostname and future depl
 
 ## Production status
 
-The custom hostname has been cut over to the owner-account Worker and verified using the live Cloudflare-specific bundle, canonical metadata and demo troubleshooting. The prior DNS-only Vercel CNAME was saved for rollback; Vercel remains intact. The repository's Wrangler configuration declares only the existing RouteView custom hostname and static SPA assets. Continuous deployment must be verified independently before being treated as complete.
+The custom hostname has been cut over to the owner-account Worker and verified using the live Cloudflare-specific bundle, canonical metadata and demo troubleshooting. The prior DNS-only Vercel CNAME was saved for rollback; Vercel remains intact. The repository's Wrangler configuration declares only the existing RouteView custom hostname and static SPA assets. Cloudflare Workers Builds is connected to the existing GitHub repository and main branch. The first Git-triggered deployment must pass independently before continuous deployment is treated as complete.
 
 Workers Builds: connect only mell0wx/x32-m32-routeview, production branch main, build command `npm run lint && npm run typecheck && npm test && npm run build:cloudflare`, deploy command `npx --yes wrangler@4.177.0 deploy`. Disable preview deployments initially. Confirm the built version and public smoke test before declaring deployment successful.
